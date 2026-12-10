@@ -58,12 +58,10 @@ $env:AIRREPS_POPUP_CMD='off'; irm https://raw.githubusercontent.com/airpodsrepli
 
 ## Requirements
 
-- Python 3.10+ — on **Windows the one-liner installs it automatically** if
-  missing. On macOS/Linux install it if you don't have it.
+- A working internet connection. The one-liner **installs Python 3.10+
+  automatically** if it's missing (both macOS and Windows).
 - The earbuds paired to the computer, and **out of the case and connected**
   (or nearby and advertising, for the BLE path).
-- macOS uses the system Bluetooth framework (nothing extra to install beyond the
-  dependencies below). Windows/Linux use Bluetooth LE.
 
 ## Install
 

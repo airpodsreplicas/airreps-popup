@@ -1,21 +1,29 @@
 """Read input from the real terminal even when stdin is a pipe (`curl | bash`)."""
 
-import os
 import sys
 
 _tty = None
 
 
-def _handle():
+def _console():
+    """Open the controlling terminal cross-platform, or return None."""
     global _tty
+    if _tty is not None:
+        return _tty
+    # Unix: /dev/tty. Windows: CONIN$ is the console input even with piped stdin.
+    for path in ("CONIN$", "/dev/tty"):
+        try:
+            _tty = open(path)  # noqa: SIM115 - kept open for the session
+            return _tty
+        except OSError:
+            continue
+    return None
+
+
+def _handle():
     if sys.stdin is not None and sys.stdin.isatty():
         return sys.stdin
-    if _tty is None:
-        try:
-            _tty = open("/dev/tty")  # noqa: SIM115 - kept open for the session
-        except OSError:
-            return None
-    return _tty
+    return _console()
 
 
 def read_line(prompt: str) -> str | None:
@@ -42,7 +50,3 @@ def close():
         except OSError:
             pass
         _tty = None
-
-
-# Keep os imported for callers that check platforms alongside this module.
-_ = os

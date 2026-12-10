@@ -24,14 +24,72 @@ def _print_state(state):
         print("Popup state: could not read from the earbuds.")
 
 
+def _config_path():
+    import pathlib
+
+    return pathlib.Path.home() / ".airreps-popup" / "config"
+
+
+def _saved_address():
+    try:
+        return _config_path().read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def _save_address(address: str):
+    try:
+        _config_path().parent.mkdir(parents=True, exist_ok=True)
+        _config_path().write_text(address, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _ask_address():
+    saved = _saved_address()
+    hint = (
+        "Enter the earbuds' Bluetooth address (e.g. 07:11:31:10:81:90).\n"
+        "On Windows find it under Settings > Bluetooth & devices, or run "
+        "\"Get-PnpDevice -Class Bluetooth\" in PowerShell.\n"
+    )
+    if saved:
+        hint = f"Bluetooth address [Enter for {saved}]: "
+    print(hint)
+    from .terminal import read_line
+
+    while True:
+        raw = read_line("Address: " if not saved else "")
+        if raw is None:
+            if saved:
+                return saved
+            raise SystemExit("No address given.")
+        raw = raw.strip().replace("-", ":").upper()
+        if not raw and saved:
+            return saved
+        parts = raw.split(":")
+        if len(parts) == 6 and all(len(p) == 2 for p in parts):
+            _save_address(raw)
+            return raw
+        print("That doesn't look like an address (need six pairs like 07:11:31:10:81:90).")
+
+
 async def _run(args):
+    import platform
+
+    transport_kind = args.transport
+    if transport_kind == "auto":
+        transport_kind = "rfcomm" if platform.system() in ("Darwin", "Windows") else "ble"
+
     address = args.address
-    if not address and args.transport in ("auto", "rfcomm"):
-        from .devices import choose_address
+    if not address and transport_kind == "rfcomm":
+        if platform.system() == "Darwin":
+            from .devices import choose_address
 
-        address = choose_address()
+            address = choose_address()
+        else:
+            address = _ask_address()
 
-    transport = make_transport(args.transport, address, args.name)
+    transport = make_transport(transport_kind, address, args.name)
     try:
         await transport.open()
         # Handshake so the buds start answering on the vendor channel.
