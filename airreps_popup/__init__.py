@@ -86,8 +86,13 @@ async def _run(args):
             from .devices import choose_address
 
             address = choose_address()
-        else:
-            address = _ask_address()
+        elif platform.system() == "Windows":
+            from .devices_windows import choose_address as choose_win
+
+            try:
+                address = choose_win()
+            except SystemExit:
+                address = _ask_address()  # manual fallback if enumeration fails
 
     transport = make_transport(transport_kind, address, args.name)
     try:
