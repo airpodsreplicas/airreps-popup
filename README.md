@@ -100,9 +100,8 @@ Specify a device directly with `--address` (macOS/Windows both accept this):
 airreps-popup off --address 07:11:31:10:81:90
 ```
 
-On Windows the tool asks for the earbuds' Bluetooth address once (find it under
-Settings > Bluetooth & devices, or run `Get-PnpDevice -Class Bluetooth`) and
-remembers it. You can also pass it directly:
+On Windows it lists your paired Bluetooth earbuds and lets you pick one (like the
+Mac). You can also pass the address directly:
 
 ```powershell
 airreps-popup off --address 07:11:31:10:81:90
