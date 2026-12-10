@@ -100,6 +100,9 @@ async def _run(args):
         # Handshake so the buds start answering on the vendor channel.
         await transport.exchange(protocol.check_device_frame(), wait=1.0)
 
+        if args.command == "serial":
+            return await _serial(transport, args)
+
         # Gate on a real YFY settings array before touching anything. Units that
         # aren't YFY (e.g. plain Airoha 1562AE) either don't answer 0x2100 or
         # return something that won't parse, so we don't overwrite the wrong field.
@@ -139,18 +142,71 @@ async def _run(args):
         await transport.close()
 
 
+async def _serial(transport, args):
+    """Read or set the serial number (NVKEY 0xFB01) on both earbuds."""
+    value = args.value
+    if value is None:
+        current = protocol.parse_nvkey(
+            await transport.exchange(protocol.read_nvkey_frame(protocol.SERIAL_NVKEY))
+        )
+        if not current:
+            print("Could not read the serial from this unit.", file=sys.stderr)
+            return 2
+        print("Serial:", current.decode("latin1"))
+        return 0
+
+    value = value.strip()
+    if not value.isascii() or len(value) > protocol.SERIAL_MAX:
+        print(
+            f"Serial must be ASCII and at most {protocol.SERIAL_MAX} characters.",
+            file=sys.stderr,
+        )
+        return 2
+    raw = value.encode("latin1")
+
+    peer = protocol.parse_peer(
+        await transport.exchange(protocol.destinations_frame(), wait=1.0)
+    )
+    write_frame = protocol.write_nvkey_frame(protocol.SERIAL_NVKEY, raw)
+
+    ok = protocol.parse_write_ok(await transport.exchange(write_frame, wait=1.2))
+    if not ok:
+        print("The earbuds rejected the serial write.", file=sys.stderr)
+        return 1
+    if peer:
+        await transport.exchange(
+            protocol.relay_frame(write_frame, peer[0], peer[1]), wait=1.2
+        )
+
+    check = protocol.parse_nvkey(
+        await transport.exchange(protocol.read_nvkey_frame(protocol.SERIAL_NVKEY))
+    )
+    if check == raw:
+        where = "both earbuds" if peer else "the earbuds"
+        print(f"Done. Serial is now {value} on {where}.")
+        print("Reconnect (or re-pair) for it to show in the Bluetooth/About info.")
+        return 0
+    print("Write was sent but read-back didn't match. Re-run without a value to check.")
+    return 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="airreps-popup",
-        description="Turn the iOS popup on or off for the AirPods Pro 3 V7 TB "
-        "(YFY firmware). Other chipsets are rejected, not overwritten.",
+        description="Toggle the iOS popup and set the serial number on the AirPods "
+        "Pro 3 V7 TB (YFY firmware). Other chipsets are rejected, not overwritten.",
     )
     parser.add_argument(
         "command",
         nargs="?",
-        choices=["on", "off", "status"],
-        help="on = enable the popup, off = suppress it, status = read current state "
-        "(omit for an interactive menu)",
+        choices=["on", "off", "status", "serial"],
+        help="on/off = popup, status = read popup, serial = show or set the serial "
+        "(serial <value> to change it); omit for an interactive menu",
+    )
+    parser.add_argument(
+        "value",
+        nargs="?",
+        help="new serial when the command is 'serial' (e.g. serial QXNRHHYXP6)",
     )
     parser.add_argument(
         "--transport",
@@ -170,7 +226,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not args.command:
-        args.command = _menu()
+        command, value = _menu()
+        args.command = command
+        if value is not None:
+            args.value = value
 
     try:
         return asyncio.run(_run(args))
@@ -186,13 +245,17 @@ def _menu():
     print("  1) Turn the popup OFF")
     print("  2) Turn the popup ON")
     print("  3) Just show the current state")
+    print("  4) Set the serial number")
     while True:
-        choice = read_line("Pick 1-3: ")
+        choice = read_line("Pick 1-4: ")
         if choice is None or not choice:
-            return "status"
+            return ("status", None)
         if choice in ("1", "2", "3"):
-            return {"1": "off", "2": "on", "3": "status"}[choice]
-        print("Enter 1, 2 or 3.")
+            return ({"1": "off", "2": "on", "3": "status"}[choice], None)
+        if choice == "4":
+            val = read_line("New serial (reconnect after): ")
+            return ("serial", val.strip() if val else None)
+        print("Enter 1, 2, 3 or 4.")
 
 
 

@@ -23,8 +23,24 @@ different settings layout.
 - `off` — suppress the iOS popup on these earbuds.
 - `on`  — bring the iOS popup back.
 - `status` — read the current state without changing anything.
+- `serial` — show the serial number.
+- `serial <value>` — set a new serial number (written to both buds).
 
 Every write is read back and confirmed, so you always see the real stored state.
+
+### Serial number
+
+The serial (shown in iOS About and in Bluetooth settings) is firmware data, same
+as the popup. To change it:
+
+```sh
+airreps-popup serial                 # show the current serial
+airreps-popup serial QXNRHHYXP6      # set a new one (ASCII, max 30 chars)
+```
+
+It's written to both earbuds and read back. The new value shows after you
+reconnect or re-pair. The left/right per-bud serials are baked per unit and are
+not changed by this.
 
 ## Quick start (one line)
 

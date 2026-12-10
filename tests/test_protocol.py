@@ -46,3 +46,23 @@ class ParseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SerialTests(unittest.TestCase):
+    def test_read_nvkey_frame(self):
+        self.assertEqual(protocol.read_nvkey_frame(0xFB01).hex(), "055a0600000a01fbe803")
+
+    def test_write_nvkey_frame(self):
+        f = protocol.write_nvkey_frame(0xFB01, b"ABC")
+        self.assertEqual(f.hex(), "055a0700010a01fb414243")
+
+    def test_parse_nvkey(self):
+        resp = bytes.fromhex("055b0e00000a0a00443439394d5146475131")
+        self.assertEqual(protocol.parse_nvkey(resp), b"D499MQFGQ1")
+
+    def test_parse_peer(self):
+        resp = bytes.fromhex("055b0400000d0506")
+        self.assertEqual(protocol.parse_peer(resp), (5, 6))
+
+    def test_write_ok(self):
+        self.assertTrue(protocol.parse_write_ok(bytes.fromhex("055b0300010a00")))

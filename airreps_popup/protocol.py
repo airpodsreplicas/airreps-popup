@@ -106,3 +106,61 @@ def parse_set_ack(buffer: bytes):
         if cmd == VENDOR_CMD and len(payload) >= 2 and payload[0] == SUB_SET_SETTING:
             return payload[1]
     return None
+
+
+# --- Serial number ---------------------------------------------------------
+# The serial is NVKEY 0xFB01 (`[len u16 LE][text]`, like the name at F203), not
+# a vendor setting. It is shown in iOS About via the AAP device-info packet, so
+# it must be written to BOTH buds (agent, then relayed to the peer).
+
+NVKEY_READ = 0x0A00
+NVKEY_WRITE = 0x0A01
+RELAY = 0x0D01
+SERIAL_NVKEY = 0xFB01
+DESTINATIONS = 0x0D00
+AWSPEER = 5
+
+SERIAL_MAX = 30  # firmware rejects longer values (bytes)
+
+
+def read_nvkey_frame(nvkey: int) -> bytes:
+    return build_frame(NVKEY_READ, bytes([nvkey & 0xFF, (nvkey >> 8) & 0xFF, 0xE8, 0x03]))
+
+
+def write_nvkey_frame(nvkey: int, value: bytes) -> bytes:
+    return build_frame(NVKEY_WRITE, bytes([nvkey & 0xFF, (nvkey >> 8) & 0xFF]) + value)
+
+
+def relay_frame(inner: bytes, dst_type: int, dst_id: int) -> bytes:
+    return build_frame(RELAY, bytes([dst_type, dst_id]) + inner)
+
+
+def destinations_frame() -> bytes:
+    return build_frame(DESTINATIONS)
+
+
+def parse_nvkey(buffer: bytes):
+    """Return the NVKEY value bytes from a 0x0A00 response, or None."""
+    for cmd, payload in _iter_frames(buffer):
+        if cmd == NVKEY_READ and len(payload) >= 2:
+            length = payload[0] | (payload[1] << 8)
+            return payload[2:2 + length]
+    return None
+
+
+def parse_write_ok(buffer: bytes) -> bool:
+    """True if an NVKEY write returned status 0."""
+    for cmd, payload in _iter_frames(buffer):
+        if cmd == NVKEY_WRITE and payload:
+            return payload[0] == 0
+    return False
+
+
+def parse_peer(buffer: bytes):
+    """Return (type, id) of a TWS peer destination (type 5), or None."""
+    for cmd, payload in _iter_frames(buffer):
+        if cmd == DESTINATIONS:
+            for i in range(0, len(payload) - 1, 2):
+                if payload[i] == AWSPEER:
+                    return (payload[i], payload[i + 1])
+    return None
