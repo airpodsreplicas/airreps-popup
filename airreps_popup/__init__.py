@@ -103,23 +103,24 @@ async def _run(args):
         # Handshake so the buds start answering on the vendor channel.
         await transport.exchange(protocol.check_device_frame(), wait=1.0)
 
-        if args.command == "serial":
-            return await _serial(transport, args)
-
-        # Gate on a real YFY settings array before touching anything. Units that
-        # aren't YFY (e.g. plain Airoha 1562AE) either don't answer 0x2100 or
-        # return something that won't parse, so we don't overwrite the wrong field.
+        # Gate on a real YFY settings array before touching anything (popup OR
+        # serial). Units that aren't YFY (e.g. plain Airoha 1562AE) either don't
+        # answer 0x2100 or return something that won't parse, so we don't
+        # overwrite the wrong setting or NVKEY.
         state = protocol.parse_popup_state(
             await transport.exchange(protocol.read_settings_frame())
         )
         if state is None:
             print(
-                "This unit doesn't expose the YFY popup setting (0x2100/0x0A).\n"
+                "This unit doesn't expose the YFY settings channel (0x2100/0x0A).\n"
                 "It's only supported on YFY firmware such as the AirPods Pro 3 V7 TB.\n"
                 "Nothing was changed.",
                 file=sys.stderr,
             )
             return 2
+
+        if args.command == "serial":
+            return await _serial(transport, args)
 
         if args.command == "status":
             _print_state(state)
