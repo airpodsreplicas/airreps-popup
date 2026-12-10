@@ -19,6 +19,21 @@ Works with units that speak the Airoha RACE protocol and the YFY vendor channel
 
 Every write is read back and confirmed, so you always see the real stored state.
 
+## Quick start (one line)
+
+Pair the earbuds to your computer first, with them **out of the case**. Then
+paste this into Terminal (macOS/Linux) and follow the menu:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.sh | bash
+```
+
+Skip the menu by adding a command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.sh | bash -s -- off
+```
+
 ## Requirements
 
 - Python 3.10+.
@@ -28,6 +43,8 @@ Every write is read back and confirmed, so you always see the real stored state.
   dependencies below). Windows/Linux use Bluetooth LE.
 
 ## Install
+
+The one-liner above is the easiest. To install it as a normal command instead:
 
 Mac/Linux:
 
