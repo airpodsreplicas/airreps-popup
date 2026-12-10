@@ -70,8 +70,10 @@ def main(argv=None):
     )
     parser.add_argument(
         "command",
+        nargs="?",
         choices=["on", "off", "status"],
-        help="on = enable the popup, off = suppress it, status = read current state",
+        help="on = enable the popup, off = suppress it, status = read current state "
+        "(omit for an interactive menu)",
     )
     parser.add_argument(
         "--transport",
@@ -90,6 +92,9 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
+    if not args.command:
+        args.command = _menu()
+
     try:
         return asyncio.run(_run(args))
     except RuntimeError as exc:
@@ -97,6 +102,22 @@ def main(argv=None):
         return 2
     except KeyboardInterrupt:
         return 130
+
+
+def _menu():
+    print("What do you want to do?")
+    print("  1) Turn the popup OFF")
+    print("  2) Turn the popup ON")
+    print("  3) Just show the current state")
+    while True:
+        try:
+            choice = input("Pick 1-3: ").strip()
+        except EOFError:
+            return "status"
+        if choice in ("1", "2", "3"):
+            return {"1": "off", "2": "on", "3": "status"}[choice]
+        print("Enter 1, 2 or 3.")
+
 
 
 if __name__ == "__main__":
