@@ -22,16 +22,31 @@ Every write is read back and confirmed, so you always see the real stored state.
 ## Quick start (one line)
 
 Pair the earbuds to your computer first, with them **out of the case**. Then
-paste this into Terminal (macOS/Linux) and follow the menu:
+paste this and follow the menu.
+
+**macOS / Linux (Terminal):**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.sh | bash
 ```
 
-Skip the menu by adding a command:
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.ps1 | iex
+```
+
+Skip the menu with an explicit command. On macOS/Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.sh | bash -s -- off
+```
+
+On Windows, put the command in `AIRREPS_POPUP_CMD` first (the `irm | iex` form
+can't take arguments directly):
+
+```powershell
+$env:AIRREPS_POPUP_CMD='off'; irm https://raw.githubusercontent.com/airpodsreplicas/airreps-popup/main/install.ps1 | iex
 ```
 
 ## Requirements

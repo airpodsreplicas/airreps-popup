@@ -61,4 +61,11 @@ $venvPip = if (Test-Path (Join-Path $venv 'Scripts\pip.exe')) {
 & $venvPy -m pip install --quiet --upgrade pip
 & $venvPip install --quiet -e $Dest
 
-& $venvPy -m airreps_popup @args
+# Arguments work with `& script.ps1 off`. For the `irm | iex` form (which can't
+# pass args), set $env:AIRREPS_POPUP_CMD instead.
+$popupArgs = @($args)
+if ($popupArgs.Count -eq 0 -and $env:AIRREPS_POPUP_CMD) {
+    $popupArgs = $env:AIRREPS_POPUP_CMD -split ' '
+}
+
+& $venvPy -m airreps_popup @popupArgs
