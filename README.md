@@ -100,19 +100,21 @@ Specify a device directly with `--address` (macOS/Windows both accept this):
 airreps-popup off --address 07:11:31:10:81:90
 ```
 
-On Windows/Linux the popup-capable buds are found by Bluetooth LE. Pass a name
-filter with `--name "AirPods"` if several are nearby:
+On Windows the tool asks for the earbuds' Bluetooth address once (find it under
+Settings > Bluetooth & devices, or run `Get-PnpDevice -Class Bluetooth`) and
+remembers it. You can also pass it directly:
 
-```sh
-python run.py off --name "AirPods" --transport ble
+```powershell
+airreps-popup off --address 07:11:31:10:81:90
 ```
 
 ### Transports
 
-- `--transport auto` (default): RFCOMM on macOS, BLE on Windows/Linux.
-- `--transport rfcomm`: macOS only, works even while the buds are connected.
-- `--transport ble`: Bluetooth LE, any OS. The buds must be advertising
-  (out of the case, not connected to another host).
+- `--transport auto` (default): Bluetooth Classic RFCOMM on macOS and Windows.
+- `--transport rfcomm`: the normal path on macOS/Windows.
+- `--transport ble`: Bluetooth LE fallback (best on Linux). The buds must be
+  advertising (out of the case, not connected to another host) — but on these
+  buds RACE lives on Classic, so RFCOMM is preferred.
 
 ## Notes and limits
 
@@ -142,7 +144,7 @@ python -m unittest discover -s tests -v
 ```
 
 Modules: `airreps_popup/protocol.py` (frames), `airreps_popup/transport/`
-(RFCOMM on macOS, BLE elsewhere), `airreps_popup/devices.py` (device picker).
+(RFCOMM on macOS/Windows, BLE fallback), `airreps_popup/devices.py` (device picker).
 
 ## License
 
