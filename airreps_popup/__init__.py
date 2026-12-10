@@ -10,6 +10,7 @@ import asyncio
 import sys
 
 from . import protocol
+from .terminal import read_line
 from .transport import make_transport
 
 
@@ -110,11 +111,8 @@ def _menu():
     print("  2) Turn the popup ON")
     print("  3) Just show the current state")
     while True:
-        try:
-            choice = input("Pick 1-3: ").strip()
-        except EOFError:
-            return "status"
-        if not choice:
+        choice = read_line("Pick 1-3: ")
+        if choice is None or not choice:
             return "status"
         if choice in ("1", "2", "3"):
             return {"1": "off", "2": "on", "3": "status"}[choice]

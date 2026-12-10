@@ -4,6 +4,8 @@ import platform
 
 import IOBluetooth
 
+from .terminal import read_line
+
 
 def _is_earbud_like(device) -> bool:
     name = (device.name() or "").lower()
@@ -46,9 +48,8 @@ def choose_address() -> str:
     # Connected devices are sorted first, so the fallback is the best guess.
     fallback = devices[0][0]
     while True:
-        try:
-            raw = input("Pick a device number: ").strip()
-        except EOFError:
+        raw = read_line("Pick a device number: ")
+        if raw is None:
             print(f"No input; using {devices[0][1]} ({fallback}).")
             return fallback
         if not raw:

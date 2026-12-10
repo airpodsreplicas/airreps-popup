@@ -62,11 +62,16 @@ class ClassicRfcommTransport:
             raise RuntimeError(f"No paired device at {self.address}.")
 
         if not device.isConnected():
-            print("Connecting to the earbuds…")
-            if device.openConnection() is not None:
-                deadline = time.time() + 8
-                while time.time() < deadline and not device.isConnected():
-                    _pump(0.25)
+            print("Earbuds aren't connected — waking them (make sure they're out of the case)…")
+            device.openConnection()
+            deadline = time.time() + 12
+            while time.time() < deadline and not device.isConnected():
+                _pump(0.25)
+            if not device.isConnected():
+                raise RuntimeError(
+                    "The earbuds didn't connect. Take them out of the case, make sure "
+                    "they're near the Mac and not connected to your phone, then retry."
+                )
 
         delegate = _ChannelDelegate.alloc().init()
         self._delegate = delegate

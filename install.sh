@@ -21,12 +21,4 @@ fi
 [ -d "$DEST/.venv" ] || python3 -m venv "$DEST/.venv"
 "$DEST/.venv/bin/pip" install -q -e "$DEST"
 
-# With `curl ... | bash`, stdin is the pipe, so menus can't read keys. Run the
-# tool with the real terminal attached when one exists.
-if [ -t 0 ]; then
-  exec "$DEST/.venv/bin/python" -m airreps_popup "$@"
-elif [ -e /dev/tty ]; then
-  exec "$DEST/.venv/bin/python" -m airreps_popup "$@" </dev/tty
-else
-  exec "$DEST/.venv/bin/python" -m airreps_popup "$@"
-fi
+exec "$DEST/.venv/bin/python" -m airreps_popup "$@"
