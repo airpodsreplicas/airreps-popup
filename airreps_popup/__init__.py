@@ -114,6 +114,8 @@ def _menu():
             choice = input("Pick 1-3: ").strip()
         except EOFError:
             return "status"
+        if not choice:
+            return "status"
         if choice in ("1", "2", "3"):
             return {"1": "off", "2": "on", "3": "status"}[choice]
         print("Enter 1, 2 or 3.")

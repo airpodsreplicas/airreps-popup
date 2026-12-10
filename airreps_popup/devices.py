@@ -42,11 +42,22 @@ def choose_address() -> str:
     for index, (address, name, connected) in enumerate(devices, start=1):
         flag = "connected" if connected else "not connected"
         print(f"  [{index}] {name}  ({address}, {flag})")
+
+    # Connected devices are sorted first, so the fallback is the best guess.
+    fallback = devices[0][0]
     while True:
         try:
-            choice = int(input("Pick a device number: "))
+            raw = input("Pick a device number: ").strip()
+        except EOFError:
+            print(f"No input; using {devices[0][1]} ({fallback}).")
+            return fallback
+        if not raw:
+            print(f"Using {devices[0][1]} ({fallback}).")
+            return fallback
+        try:
+            choice = int(raw)
             if 1 <= choice <= len(devices):
                 return devices[choice - 1][0]
-        except (ValueError, EOFError):
+        except ValueError:
             pass
         print("Enter a number from the list.")
