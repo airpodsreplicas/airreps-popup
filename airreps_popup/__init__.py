@@ -11,8 +11,11 @@ import asyncio
 import sys
 
 from . import protocol
+from .banner import print_banner
 from .terminal import read_line
 from .transport import make_transport
+
+__version__ = "1.0.0"
 
 
 def _print_state(state):
@@ -223,7 +226,15 @@ def main(argv=None):
         "--name",
         help="BLE discovery name filter (e.g. your earbud name) for ble",
     )
+    parser.add_argument(
+        "--no-banner",
+        action="store_true",
+        help="skip printing the startup banner",
+    )
     args = parser.parse_args(argv)
+
+    if not args.no_banner:
+        print_banner(version=__version__)
 
     if not args.command:
         command, value = _menu()
