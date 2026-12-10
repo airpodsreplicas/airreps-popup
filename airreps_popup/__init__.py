@@ -1,0 +1,103 @@
+"""airreps-popup - turn the AirPods iOS popup on or off for Airoha replicas.
+
+The popup is a firmware flag on the earbuds, so it persists and applies to every
+phone, including iPhone. Works over the Airoha RACE protocol; no FlyCC, no
+Android required.
+"""
+
+import argparse
+import asyncio
+import sys
+
+from . import protocol
+from .transport import make_transport
+
+
+def _print_state(state):
+    if state is True:
+        print("Popup is currently: ON")
+    elif state is False:
+        print("Popup is currently: OFF (suppressed)")
+    else:
+        print("Popup state: could not read from the earbuds.")
+
+
+async def _run(args):
+    address = args.address
+    if not address and args.transport in ("auto", "rfcomm"):
+        from .devices import choose_address
+
+        address = choose_address()
+
+    transport = make_transport(args.transport, address, args.name)
+    try:
+        await transport.open()
+        # Handshake so the buds start answering on the vendor channel.
+        await transport.exchange(protocol.check_device_frame(), wait=1.0)
+
+        if args.command == "status":
+            state = protocol.parse_popup_state(
+                await transport.exchange(protocol.read_settings_frame())
+            )
+            _print_state(state)
+            return 0
+
+        suppress = args.command == "off"
+
+        await transport.exchange(
+            protocol.set_popup_frame(suppress), wait=1.2
+        )
+        # Confirm by reading the flag back.
+        state = protocol.parse_popup_state(
+            await transport.exchange(protocol.read_settings_frame())
+        )
+        want = not suppress  # popup ON when suppress is False
+        if state == want:
+            print("Done. Popup is now:", "OFF (suppressed)" if suppress else "ON")
+            return 0
+        _print_state(state)
+        print("Warning: could not confirm the new value. Re-run 'status' to check.")
+        return 1
+    finally:
+        await transport.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="airreps-popup",
+        description="Turn the iOS popup on or off for Airoha AirPods replicas "
+        "(Pro 3 V7 TB and other YFY/Airoha TWS).",
+    )
+    parser.add_argument(
+        "command",
+        choices=["on", "off", "status"],
+        help="on = enable the popup, off = suppress it, status = read current state",
+    )
+    parser.add_argument(
+        "--transport",
+        choices=["auto", "rfcomm", "ble"],
+        default="auto",
+        help="auto (RFCOMM on macOS, BLE elsewhere), rfcomm (macOS), ble (BLE GATT)",
+    )
+    parser.add_argument(
+        "--address",
+        help="Bluetooth address of the earbuds (required for rfcomm; "
+        "optional for ble to skip discovery)",
+    )
+    parser.add_argument(
+        "--name",
+        help="BLE discovery name filter (e.g. your earbud name) for ble",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        return asyncio.run(_run(args))
+    except RuntimeError as exc:
+        print("Error:", exc, file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())
