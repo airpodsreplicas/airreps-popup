@@ -1,15 +1,22 @@
 # airreps-popup
 
-Turn the iOS "AirPods connected" popup **on or off** for Airoha-based AirPods
-replicas — from a **Mac or Windows PC**, no Android and no FlyCC needed.
+Turn the iOS "AirPods connected" popup **on or off** on the **AirPods Pro 3
+V7 TB** — from a **Mac or Windows PC**, no Android and no FlyCC needed.
 
 The popup is a flag stored in the **earbud firmware** (vendor setting `id 3`).
 It is not an app setting, so once you change it the earbuds keep it across
 reconnects and it applies to **every** phone, including iPhone. Set it once,
 then use the buds on iOS as normal.
 
-Works with units that speak the Airoha RACE protocol and the YFY vendor channel
-(for example the AirPods Pro 3 **V7 TB / TigerBuilder**, Airoha 1571).
+**Scope:** this targets the YFY firmware in the Pro 3 **V7 TB** (Airoha 1571).
+Before writing, the tool reads the settings array and refuses to touch a unit
+that doesn't answer on the YFY channel, so other Airoha chipsets aren't
+corrupted. It is only claimed to work on the V7 TB.
+
+::: warning
+Only run this on a **Pro 3 V7 TB**. Other models aren't tested and use a
+different settings layout.
+:::
 
 ## What it does
 

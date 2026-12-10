@@ -1,8 +1,9 @@
-"""airreps-popup - turn the AirPods iOS popup on or off for Airoha replicas.
+"""airreps-popup - turn the AirPods iOS popup on or off (AirPods Pro 3 V7 TB).
 
 The popup is a firmware flag on the earbuds, so it persists and applies to every
 phone, including iPhone. Works over the Airoha RACE protocol; no FlyCC, no
-Android required.
+Android required. Scoped to YFY firmware (the Pro 3 V7 TB); other chipsets are
+rejected before anything is written.
 """
 
 import argparse
@@ -36,10 +37,22 @@ async def _run(args):
         # Handshake so the buds start answering on the vendor channel.
         await transport.exchange(protocol.check_device_frame(), wait=1.0)
 
-        if args.command == "status":
-            state = protocol.parse_popup_state(
-                await transport.exchange(protocol.read_settings_frame())
+        # Gate on a real YFY settings array before touching anything. Units that
+        # aren't YFY (e.g. plain Airoha 1562AE) either don't answer 0x2100 or
+        # return something that won't parse, so we don't overwrite the wrong field.
+        state = protocol.parse_popup_state(
+            await transport.exchange(protocol.read_settings_frame())
+        )
+        if state is None:
+            print(
+                "This unit doesn't expose the YFY popup setting (0x2100/0x0A).\n"
+                "It's only supported on YFY firmware such as the AirPods Pro 3 V7 TB.\n"
+                "Nothing was changed.",
+                file=sys.stderr,
             )
+            return 2
+
+        if args.command == "status":
             _print_state(state)
             return 0
 
@@ -66,8 +79,8 @@ async def _run(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="airreps-popup",
-        description="Turn the iOS popup on or off for Airoha AirPods replicas "
-        "(Pro 3 V7 TB and other YFY/Airoha TWS).",
+        description="Turn the iOS popup on or off for the AirPods Pro 3 V7 TB "
+        "(YFY firmware). Other chipsets are rejected, not overwritten.",
     )
     parser.add_argument(
         "command",
